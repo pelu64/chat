@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat Privado</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#111b21;color:#e9edef;display:flex;justify-content:center;align-items:center;height:100vh}
+.app{width:100%;max-width:480px;height:100vh;max-height:780px;background:#0b141a;display:flex;flex-direction:column;border:1px solid #222d34}
+#login{padding:25px;display:flex;flex-direction:column;justify-content:center;height:100%;gap:18px;text-align:center}
+h2{color:#00a884}
+.card{background:#202c33;padding:18px;border-radius:10px;display:flex;flex-direction:column;gap:10px}
+input[type="text"]{padding:12px;border-radius:8px;border:none;background:#2a3942;color:#fff;font-size:16px;outline:none;text-align:center}
+button{padding:12px;border-radius:8px;border:none;background:#00a884;color:#111b21;font-weight:bold;font-size:15px;cursor:pointer}
+button:hover{background:#06cf9c}
+button.sec{background:#3b4a54;color:#e9edef}
+#chat{display:none;flex-direction:column;height:100%}
+.head{background:#202c33;padding:14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222d34}
+.badge{background:#00a884;color:#111b21;padding:4px 10px;border-radius:12px;font-weight:bold;cursor:pointer}
+.msgs{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:75%;padding:8px 12px;border-radius:8px;font-size:15px;word-wrap:break-word}
+.sent{background:#005c4b;align-self:flex-end}
+.rec{background:#202c33;align-self:flex-start}
+.msg img{max-width:100%;border-radius:6px;margin-top:4px;display:block;cursor:pointer}
+.sys{align-self:center;background:#182229;color:#8696a0;font-size:12px;padding:4px 10px;border-radius:8px}
+.bar{background:#202c33;padding:10px;display:flex;gap:8px;align-items:center}
+.bar input[type="text"]{flex:1;text-align:left;padding:10px 14px;border-radius:20px}
+.ico{background:none;color:#8696a0;font-size:22px;padding:4px 8px}
+.snd{border-radius:50%;width:40px;height:40px;padding:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="login">
+    <h2>Chat Privado</h2>
+    <p id="lib-stat" style="font-size:12px;color:#eab308">Cargando motor de conexión...</p>
+    <div class="card">
+      <h3>1. Crear sala</h3>
+      <button id="btn-crear">Crear Sala y Código</button>
+    </div>
+    <div class="card">
+      <h3>2. Entrar a sala</h3>
+      <input type="text" id="inp-code" placeholder="Coloca el codigo" maxlength="10">
+      <button class="sec" id="btn-unir">Entrar</button>
+    </div>
+    <p id="load" style="color:#00a884;display:none">Conectando...</p>
+  </div>
+  <div id="chat">
+    <div class="head">
+      <div><b>Sala Privada</b><div id="stat" style="font-size:12px;color:#8696a0">Esperando...</div></div>
+      <div>Código: <span class="badge" id="show-code">---</span></div>
+    </div>
+    <div class="msgs" id="box"><div class="sys">Comparte el código para chatear.</div></div>
+    <div class="bar">
+      <input type="file" id="inp-img" accept="image/*" style="display:none">
+      <button class="ico" id="btn-img">📷</button>
+      <input type="text" id="inp-msg" placeholder="Mensaje...">
+      <button class="snd" id="btn-snd">➤</button>
+    </div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+
+// Ruta armada por partes para evitar recortes
+const u1=["ht","tps://","unp","kg.","com/","peerjs@1.5.4/","dist/","peerjs.min.js"].join("");
+const u2=["ht","tps://","cdnjs.cloudflare.","com/ajax/libs/","peerjs/1.5.4/","peerjs.min.js"].join("");
+
+const s=document.createElement("script");
+s.src=u1;
+s.onload=()=>{$("lib-stat").innerText="✅ Listo para conectar";$("lib-stat").style.color="#00a884"};
+s.onerror=()=>{
+  const s2=document.createElement("script");
+  s2.src=u2;
+  s2.onload=()=>{$("lib-stat").innerText="✅ Listo para conectar";$("lib-stat").style.color="#00a884"};
+  s2.onerror=()=>{$("lib-stat").innerText="❌ Error de red o Escudo Brave activo";$("lib-stat").style.color="#ef5350"};
+  document.head.appendChild(s2);
+};
+document.head.appendChild(s);
+
+let peer=null,conn=null;
+const P="chat-sec-99-";
+
+$("btn-crear").onclick=()=>{
+  if(typeof Peer==="undefined")return alert("El motor aún no carga.");
+  $("load").style.display="block";
+  const c=Math.random().toString(36).substring(2,8).toUpperCase();
+  peer=new Peer(P+c);
+  peer.on("open",()=>abrirChat(c));
+  peer.on("connection",x=>{if(conn)return x.close();conn=x;initConn()});
+  peer.on("error",e=>{alert("Error: "+e.type);$("load").style.display="none"});
+};
+
+$("btn-unir").onclick=()=>{
+  if(typeof Peer==="undefined")return alert("El motor aún no carga.");
+  const c=$("inp-code").value.trim().toUpperCase();
+  if(!c)return alert("Escribe el código.");
+  $("load").style.display="block";
+  peer=new Peer();
+  peer.on("open",()=>{
+    conn=peer.connect(P+c);
+    conn.on("open",()=>{abrirChat(c);initConn()});
+    setTimeout(()=>{if(!conn||!conn.open){alert("Sala no encontrada.");$("load").style.display="none"}},6000);
+  });
+};
+
+function initConn(){
+  $("stat").innerText="🟢 En línea";$("stat").style.color="#00a884";
+  addSys("¡Conectados!");
+  conn.on("data",d=>addMsg(d.v,"rec",d.t));
+  conn.on("close",()=>{$("stat").innerText="🔴 Desconectado";$("stat").style.color="#ef5350";addSys("Salió del chat.");conn=null});
+}
+
+function sendTxt(){
+  const t=$("inp-msg").value.trim();
+  if(!t)return;
+  if(!conn||!conn.open)return alert("Nadie conectado aún.");
+  conn.send({t:"txt",v:t});addMsg(t,"sent","txt");$("inp-msg").value="";
+}
+
+$("btn-snd").onclick=sendTxt;
+$("inp-msg").onkeypress=e=>{if(e.key==="Enter")sendTxt()};
+$("btn-img").onclick=()=>$("inp-img").click();
+
+$("inp-img").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!conn||!conn.open)return alert("Nadie conectado aún.");
+  if(f.size>3145728)return alert("Máximo 3MB.");
+  const r=new FileReader();
+  r.onload=ev=>{conn.send({t:"img",v:ev.target.result});addMsg(ev.target.result,"sent","img")};
+  r.readAsDataURL(f);e.target.value="";
+};
+
+function addMsg(v,cl,t){
+  const d=document.createElement("div");d.className="msg "+cl;
+  if(t==="txt")d.textContent=v;
+  else{const i=document.createElement("img");i.src=v;i.onclick=()=>window.open(v);d.appendChild(i)}
+  $("box").appendChild(d);$("box").scrollTop=$("box").scrollHeight;
+}
+
+function addSys(t){const d=document.createElement("div");d.className="sys";d.textContent=t;$("box").appendChild(d)}
+function abrirChat(c){$("login").style.display="none";$("chat").style.display="flex";$("show-code").innerText=c}
+$("show-code").onclick=()=>{navigator.clipboard.writeText($("show-code").innerText);alert("Copiado")};
+</script>
+</body>
+</html>
